@@ -1,0 +1,1279 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Frame.</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Frame.">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@700&family=DM+Sans:wght@400;500;600&display=swap');
+
+  :root {
+    --bg: #000;
+    --card-bg: #1a1a1a;
+    --accent: #c8ff00;
+    --text: #111;
+    --muted: #888;
+    --radius: 14px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    font-family: 'DM Sans', sans-serif;
+    height: 100vh;
+    overflow: hidden;
+    padding-bottom: 0;
+  }
+
+  header {
+    padding: 14px 16px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    background: rgba(0,0,0,0.85);
+    backdrop-filter: blur(8px);
+    z-index: 100;
+    border-bottom: 1px solid #222;
+    height: 56px;
+  }
+
+  .logo {
+    font-family: 'Space Mono', monospace;
+    font-size: 20px;
+    color: #fff;
+    letter-spacing: -1px;
+  }
+  .logo span { color: var(--accent); }
+
+  .add-group-btn {
+    background: var(--accent);
+    border: none;
+    border-radius: 50px;
+    padding: 7px 13px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600;
+    font-size: 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    color: #111;
+    transition: transform 0.15s;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  }
+  .add-group-btn:active { transform: scale(0.95); }
+
+  .header-btns {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .header-btn {
+    background: #222;
+    border: 1px solid #444;
+    border-radius: 50px;
+    padding: 7px 11px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600;
+    font-size: 11px;
+    cursor: pointer;
+    color: #ccc;
+    transition: transform 0.15s, background 0.15s;
+    white-space: nowrap;
+  }
+  .header-btn:active { transform: scale(0.95); background: #333; }
+
+  .section-label { display: none; }
+
+  #groups-container {
+    position: fixed;
+    top: 56px;
+    left: 0; right: 0; bottom: 0;
+    overflow-y: scroll;
+    scroll-snap-type: y mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  #groups-container::-webkit-scrollbar { display: none; }
+
+  .group {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    height: calc(100vh - 56px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+    padding: 16px 12px;
+    box-sizing: border-box;
+    animation: fadeUp 0.35s ease both;
+  }
+
+  /* No divider needed in snap mode */
+  .group + .group {
+    border-top: none;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(14px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Title row */
+  .group-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .group-title {
+    flex: 1;
+    font-size: 30px;
+    font-weight: 700;
+    color: #111;
+    background: #fff;
+    outline: none;
+    border: none;
+    caret-color: #111;
+    cursor: text;
+    word-break: break-word;
+    line-height: 1.3;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    text-align: center;
+    text-transform: uppercase;
+    font-weight: 700;
+  }
+  .group-title:empty::before {
+    content: attr(data-placeholder);
+    color: #aaa;
+    font-weight: 500;
+    pointer-events: none;
+  }
+
+  .title-line {
+    flex: 1;
+    height: 2px;
+    background: #e0e0dc;
+    border-radius: 2px;
+    transition: background 0.2s;
+  }
+  .group-title-row:has(.group-title:focus) .title-line { background: var(--accent); }
+
+  .delete-group-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #222;
+    border: none;
+    color: #666;
+    font-size: 13px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.2s, color 0.2s;
+  }
+  .delete-group-btn:active { background: #500; color: #f55; }
+
+  /* Video pair grid */
+  .video-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  /* Empty slot */
+  .slot-empty {
+    background: #1a1a1a;
+    border-radius: var(--radius);
+    aspect-ratio: 9/16;
+    max-height: 55vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    border: 2px dashed #444;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .slot-empty:active { background: #222; border-color: #666; }
+
+  .plus-icon {
+    width: 40px;
+    height: 40px;
+    background: #333;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.4);
+    font-size: 24px;
+    color: #aaa;
+  }
+  .slot-label { font-size: 11px; color: #555; font-weight: 500; }
+
+  .file-input { display: none; }
+
+  /* Card */
+  .card {
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.14);
+    border: 3px solid transparent;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .card.correct {
+    border-color: #39ff14;
+    box-shadow: 0 0 0 2px #39ff14, 0 0 18px 4px rgba(57,255,20,0.45);
+  }
+
+  .card.wrong {
+    border-color: #ff2020;
+    box-shadow: 0 0 0 2px #ff2020, 0 0 18px 4px rgba(255,32,32,0.45);
+  }
+
+  /* Sound indicator */
+  .sound-indicator {
+    position: absolute;
+    bottom: 8px;
+    left: 8px;
+    font-size: 16px;
+    z-index: 5;
+    pointer-events: none;
+    display: none;
+  }
+
+  .video-wrap {
+    position: relative;
+    aspect-ratio: 9/16;
+    background: #000;
+    overflow: hidden;
+    max-height: 55vh;
+    transition: filter 0.3s ease;
+  }
+  .video-wrap video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    pointer-events: none;
+  }
+
+  .remove-btn {
+    position: absolute;
+    top: 7px; right: 7px;
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.55);
+    border: none;
+    color: #fff;
+    font-size: 13px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 6;
+    transition: background 0.2s;
+  }
+  .remove-btn:active { background: rgba(200,0,0,0.7); }
+
+  /* White cover for side slots in abc mode */
+  .video-cover {
+    position: absolute;
+    inset: 0;
+    background: #2a2a2a;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    cursor: pointer;
+    border-radius: var(--radius);
+    transition: opacity 0.2s;
+  }
+  .video-cover:active { opacity: 0.8; }
+
+  .card-text-wrap {
+    background: #fff;
+    padding: 8px 8px 10px;
+    min-height: 42px;
+    border-top: 2px solid transparent;
+    border: 2px solid #111;
+    border-top: none;
+    border-radius: 0 0 var(--radius) var(--radius);
+    transition: border-color 0.15s;
+  }
+  .card-text-wrap:has(.card-text:focus) { border-top-color: var(--accent); }
+
+  /* Left slot = red background, right slot = green background */
+  .card[data-role="left"] .card-text-wrap  { background: rgba(255,32,32,0.15); border-color: #ff2020; }
+  .card[data-role="right"] .card-text-wrap { background: rgba(57,255,20,0.12); border-color: #39ff14; }
+
+  .card-text {
+    font-size: 12px;
+    color: #444;
+    line-height: 1.55;
+    outline: none;
+    width: 100%;
+    word-break: break-word;
+    caret-color: var(--text);
+    cursor: text;
+    font-weight: 700;
+    text-align: center;
+    text-transform: uppercase;
+    white-space: normal;
+  }
+  .card-text:empty::before {
+    content: attr(data-placeholder);
+    color: #bbb;
+    pointer-events: none;
+  }
+  .card-text mark {
+    background: #111;
+    color: #111;
+    border-radius: 3px;
+    padding: 0 2px;
+    transition: background 0.2s, color 0.2s;
+  }
+
+  /* Revealed state - white text visible, background stays black */
+  body.reveal-mode .card-text mark {
+    background: #111;
+    color: #fff;
+  }
+
+  /* Eye floating button */
+  .eye-btn {
+    position: fixed;
+    bottom: 28px;
+    right: 20px;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: #fff;
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+    z-index: 200;
+    transition: transform 0.15s, background 0.2s;
+  }
+  .eye-btn:active { transform: scale(0.92); }
+  .eye-btn.active { background: #111; border: 2px solid #fff; }
+
+  /* ── MODE SELECTOR ── */
+  .mode-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 300;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .mode-overlay.open { display: flex; }
+
+  .mode-sheet {
+    background: #111;
+    width: 100%;
+    border-radius: 20px 20px 0 0;
+    padding: 24px 16px 40px;
+    animation: slideUp 0.28s ease;
+  }
+
+  .mode-sheet-title {
+    text-align: center;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: #555;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+  }
+
+  .mode-options {
+    display: flex;
+    gap: 12px;
+  }
+
+  .mode-option {
+    flex: 1;
+    background: #1a1a1a;
+    border: 2px solid #333;
+    border-radius: 14px;
+    padding: 18px 10px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .mode-option:active { background: #222; border-color: var(--accent); }
+
+  .mode-preview {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    height: 48px;
+  }
+
+  .mode-preview .vbar {
+    background: #444;
+    border-radius: 4px;
+    width: 22px;
+  }
+  .mode-preview .vbar.center { height: 48px; background: var(--accent); }
+  .mode-preview .vbar.side   { height: 36px; background: #666; }
+  .mode-preview .vbar.pair   { height: 44px; background: #666; }
+
+  .mode-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: 1px;
+  }
+  .mode-desc {
+    font-size: 10px;
+    color: #666;
+    text-align: center;
+    line-height: 1.4;
+  }
+
+  /* ── TRIO LAYOUT ── */
+  .video-trio {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .trio-center {
+    flex: 1.15;
+  }
+
+  .trio-side {
+    flex: 1;
+    margin-top: 32px;
+  }
+
+  /* Bottom bar */
+  .bottom-bar {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    padding: 10px 16px 14px;
+    background: var(--bg);
+    border-top: 1px solid #ddd;
+    display: flex;
+    justify-content: center;
+  }
+
+  .all-texts-btn {
+    background: #111;
+    color: #fff;
+    border: 2px solid var(--accent);
+    border-radius: 50px;
+    padding: 11px 24px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    transition: transform 0.15s;
+  }
+  .all-texts-btn:active { transform: scale(0.97); }
+
+  /* Modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.55);
+    z-index: 200;
+    align-items: flex-end;
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: #fff;
+    width: 100%;
+    border-radius: 20px 20px 0 0;
+    padding: 20px 16px 40px;
+    max-height: 72vh;
+    overflow-y: auto;
+    animation: slideUp 0.28s ease;
+  }
+
+  @keyframes slideUp {
+    from { transform: translateY(40px); opacity: 0; }
+    to   { transform: translateY(0); opacity: 1; }
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .modal-title { font-size: 16px; font-weight: 700; color: var(--text); }
+  .modal-close { background: none; border: none; font-size: 22px; cursor: pointer; color: #888; }
+
+  .modal-group { margin-bottom: 18px; }
+  .modal-group-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #888;
+    margin-bottom: 6px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid #eee;
+  }
+  .text-item { padding: 8px 0; border-bottom: 1px solid #f5f5f5; font-size: 13px; color: #333; line-height: 1.5; }
+  .text-item:last-child { border-bottom: none; }
+  .text-item .label { font-size: 10px; font-weight: 600; color: #bbb; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 3px; }
+  .empty-msg { text-align: center; color: #bbb; padding: 32px 0; font-size: 14px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Frame<span>.</span></div>
+  <div class="header-btns">
+    <button class="header-btn" onclick="exportData()">⬆ Exportar</button>
+    <button class="header-btn" onclick="document.getElementById('importInput').click()">⬇ Importar</button>
+    <button class="add-group-btn" onclick="openModeSelector()">
+      <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><path d="M7 1v12M1 7h12" stroke="#111" stroke-width="2.2" stroke-linecap="round"/></svg>
+      Novo grupo
+    </button>
+  </div>
+</header>
+
+<div class="section-label">Sua Galeria</div>
+<div id="groups-container"></div>
+
+<input type="file" class="file-input" id="fileInput" accept="video/*">
+<input type="file" class="file-input" id="importInput" accept=".json">
+
+<button class="eye-btn" id="eyeBtn" onclick="toggleReveal()">👁️</button>
+
+<!-- Mode selector -->
+<div class="mode-overlay" id="modeOverlay" onclick="closeModeSelector(event)">
+  <div class="mode-sheet">
+    <div class="mode-sheet-title">Escolha o modo</div>
+    <div class="mode-options">
+
+      <div class="mode-option" onclick="addGroup(false,'ab')">
+        <div class="mode-preview">
+          <div class="vbar pair"></div>
+          <div class="vbar pair"></div>
+        </div>
+        <div class="mode-label">A + B</div>
+        <div class="mode-desc">Dois vídeos lado a lado</div>
+      </div>
+
+      <div class="mode-option" onclick="addGroup(false,'abc')">
+        <div class="mode-preview">
+          <div class="vbar side"></div>
+          <div class="vbar center"></div>
+          <div class="vbar side"></div>
+        </div>
+        <div class="mode-label">A + B + C</div>
+        <div class="mode-desc">Vídeo central de referência + par certo/errado</div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
+<script>
+// ─── STATE ─────────────────────────────────────────────
+let groups = [];
+let pendingSlotId = null;
+
+function toggleReveal() {
+  document.body.classList.toggle('reveal-mode');
+  document.getElementById('eyeBtn').classList.toggle('active');
+}
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+function updateSoundIndicators() {
+  document.querySelectorAll('video').forEach(v => {
+    const indicator = v.closest('.video-wrap') && v.closest('.video-wrap').querySelector('.sound-indicator');
+    if (indicator) indicator.style.display = v.muted ? 'none' : 'block';
+  });
+}
+
+let _saveTimer = null;
+function debounceSave() {
+  clearTimeout(_saveTimer);
+  _saveTimer = setTimeout(() => saveState(), 800);
+}
+
+// ─── EXPORT ────────────────────────────────────────────
+async function exportData() {
+  // Use cached base64 directly — no fetch needed
+  const exportGroups = groups.map(g => ({
+    id: g.id, title: g.title, mode: g.mode || 'ab',
+    slots: g.slots.map(s => ({
+      id: s.id, text: s.text, mark: s.mark,
+      videoBase64: s.videoBase64 || null, role: s.role || null
+    }))
+  }));
+
+  const now = new Date();
+  const dia = now.getDate();
+  const meses = ['JANEIRO','FEVEREIRO','MARÇO','ABRIL','MAIO','JUNHO','JULHO','AGOSTO','SETEMBRO','OUTUBRO','NOVEMBRO','DEZEMBRO'];
+  const mes = meses[now.getMonth()];
+  const filename = `TREINO_DIA_${dia}_${mes}.json`;
+
+  const json = JSON.stringify({ version: 1, groups: exportGroups }, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+  URL.revokeObjectURL(url);
+}
+
+// ─── IMPORT ────────────────────────────────────────────
+document.getElementById('importInput').addEventListener('change', async function(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const text = await file.text();
+  try {
+    const data = JSON.parse(text);
+    if (!data.groups) throw new Error('Invalid');
+
+    // Revoke old blob URLs
+    groups.forEach(g => g.slots.forEach(s => { if (s.videoUrl) URL.revokeObjectURL(s.videoUrl); }));
+
+    // Reconstruct groups with blob URLs from base64
+    groups = await Promise.all(data.groups.map(async (g) => {
+      const slots = await Promise.all(g.slots.map(async (s) => {
+        let videoUrl = null;
+        if (s.videoBase64) {
+          const res = await fetch(s.videoBase64);
+          const blob = await res.blob();
+          videoUrl = URL.createObjectURL(blob);
+        }
+        // Always import mark as null — saved color is in slot.saved, not slot.mark
+        return { id: s.id, videoUrl, text: s.text || '', mark: s.mark || null, role: s.role || null };      }));
+      return { id: g.id, title: g.title || '', mode: g.mode || 'ab', slots };
+    }));
+
+    renderAll();
+    saveState();
+  } catch(err) {
+    alert('Erro ao importar. Verifique o arquivo JSON.');
+  }
+  this.value = '';
+});
+// ─── INDEXEDDB ─────────────────────────────────────────
+const DB_NAME = 'frameApp';
+const DB_STORE = 'state';
+const DB_KEY = 'appState';
+let _db = null;
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    if (_db) return resolve(_db);
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = e => e.target.result.createObjectStore(DB_STORE);
+    req.onsuccess = e => { _db = e.target.result; resolve(_db); };
+    req.onerror = () => reject(req.error);
+  });
+}
+
+let _saving = false;
+function saveState() {
+  if (_saving) return;
+  _saveStateAsync().catch(() => {}).finally(() => { _saving = false; });
+  _saving = true;
+}
+
+async function _saveStateAsync() {
+  const serialized = groups.map(g => ({
+    id: g.id, title: g.title, mode: g.mode || 'ab',
+    slots: g.slots.map(s => ({
+      id: s.id, text: s.text, mark: s.mark,
+      videoBase64: s.videoBase64 || null, role: s.role || null
+    }))
+  }));
+
+  const db = await openDB();
+  const tx = db.transaction(DB_STORE, 'readwrite');
+  tx.objectStore(DB_STORE).put({ groups: serialized }, DB_KEY);
+}
+
+async function loadState() {
+  try {
+    const db = await openDB();
+    return new Promise(resolve => {
+      const tx = db.transaction(DB_STORE, 'readonly');
+      const req = tx.objectStore(DB_STORE).get(DB_KEY);
+      req.onsuccess = async () => {
+        const data = req.result;
+        if (!data || !data.groups || data.groups.length === 0) return resolve(false);
+        groups = await Promise.all(data.groups.map(async (g) => {
+          const slots = await Promise.all(g.slots.map(async (s) => {
+            let videoUrl = null;
+            if (s.videoBase64) {
+              try {
+                const res = await fetch(s.videoBase64);
+                const blob = await res.blob();
+                videoUrl = URL.createObjectURL(blob);
+              } catch(e) {}
+            }
+            return { id: s.id, videoUrl, videoBase64: s.videoBase64 || null, text: s.text || '', mark: s.mark || null, role: s.role || null };
+          }));
+          return { id: g.id, title: g.title || '', mode: g.mode || 'ab', slots };
+        }));
+        resolve(true);
+      };
+      req.onerror = () => resolve(false);
+    });
+  } catch(e) { return false; }
+}
+
+// ─── INIT ──────────────────────────────────────────────
+async function init() {
+  const loaded = await loadState();
+  if (!loaded) addGroup(false);
+  else renderAll();
+  setupVideoObserver();
+}
+
+// ─── VIDEO OBSERVER ────────────────────────────────────
+function setupVideoObserver() {
+  const container = document.getElementById('groups-container');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      const videos = entry.target.querySelectorAll('video');
+      if (entry.isIntersecting) {
+        videos.forEach(v => {
+          // Don't autoplay if still covered
+          const wrap = v.closest('.video-wrap');
+          if (wrap && wrap.querySelector('.video-cover') && wrap.querySelector('.video-cover').style.display !== 'none') return;
+          v.play().catch(() => {});
+        });
+      } else {
+        videos.forEach(v => { v.pause(); });
+
+        // Reset abc side covers when scrolling away
+        const gid = entry.target.dataset.gid;
+        const g = groups.find(gr => gr.id === gid);
+        if (g && g.mode === 'abc') {
+          entry.target.querySelectorAll('.video-cover').forEach(cover => {
+            const video = cover.closest('.video-wrap').querySelector('video');
+            if (video) { video.pause(); video.muted = true; }
+            cover.style.display = '';
+            const coverCard = cover.closest('.card');
+            if (coverCard) coverCard.querySelector('.card-text-wrap').style.display = 'none';
+          });
+          const centerWrap2 = entry.target.querySelector('.trio-center .video-wrap');
+          if (centerWrap2) centerWrap2.style.filter = '';
+        }
+      }
+    });
+  }, {
+    root: container,
+    threshold: 0.5
+  });
+
+  document.querySelectorAll('.group').forEach(g => observer.observe(g));
+  window._videoObserver = observer;
+}
+
+// Re-observe a group after re-render
+function observeGroup(groupEl) {
+  if (window._videoObserver) window._videoObserver.observe(groupEl);
+}
+
+function openModeSelector() {
+  document.getElementById('modeOverlay').classList.add('open');
+}
+function closeModeSelector(e) {
+  if (e.target === document.getElementById('modeOverlay')) {
+    document.getElementById('modeOverlay').classList.remove('open');
+  }
+}
+
+// ─── ADD GROUP ─────────────────────────────────────────
+function addGroup(silent, mode) {
+  mode = mode || 'ab';
+  document.getElementById('modeOverlay').classList.remove('open');
+  const gid = uid();
+  const slots = mode === 'abc'
+    ? [
+        { id: uid(), videoUrl: null, videoBase64: null, text: '', mark: null, role: 'center' },
+        { id: uid(), videoUrl: null, videoBase64: null, text: '', mark: null, role: 'left' },
+        { id: uid(), videoUrl: null, videoBase64: null, text: '', mark: null, role: 'right' }
+      ]
+    : [
+        { id: uid(), videoUrl: null, videoBase64: null, text: '', mark: null },
+        { id: uid(), videoUrl: null, videoBase64: null, text: '', mark: null }
+      ];
+  groups.push({ id: gid, title: '', mode, slots });
+  if (!silent) {
+    // Append only the new group — don't re-render existing ones
+    const container = document.getElementById('groups-container');
+    const newEl = buildGroupEl({ id: gid, title: '', mode, slots });
+    container.appendChild(newEl);
+    observeGroup(newEl);
+    saveState();
+    setTimeout(() => {
+      newEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 80);
+  }
+}
+
+// ─── RENDER ALL ────────────────────────────────────────
+function renderAll() {
+  const container = document.getElementById('groups-container');
+  container.innerHTML = '';
+  groups.forEach(g => container.appendChild(buildGroupEl(g)));
+  // Observe all groups for video play/pause
+  document.querySelectorAll('.group').forEach(g => observeGroup(g));
+}
+
+// ─── BUILD GROUP ───────────────────────────────────────
+function buildGroupEl(g) {
+  const groupEl = document.createElement('div');
+  groupEl.className = 'group';
+  groupEl.dataset.gid = g.id;
+
+  // Title row
+  const titleRow = document.createElement('div');
+  titleRow.className = 'group-title-row';
+
+  const titleEl = document.createElement('div');
+  titleEl.className = 'group-title';
+  titleEl.contentEditable = 'true';
+  titleEl.spellcheck = false;
+  titleEl.dataset.placeholder = 'TÍTULO';
+  if (g.title) titleEl.innerText = g.title;
+  titleEl.addEventListener('input', () => { g.title = titleEl.innerText; debounceSave(); });
+
+  const delBtn = document.createElement('button');
+  delBtn.className = 'delete-group-btn';
+  delBtn.innerHTML = '✕';
+  delBtn.title = 'Excluir grupo';
+  delBtn.addEventListener('click', () => deleteGroup(g.id));
+
+  titleRow.appendChild(titleEl);
+  titleRow.appendChild(delBtn);
+
+  // Video pair or trio
+  if (g.mode === 'abc') {
+    const trio = document.createElement('div');
+    trio.className = 'video-trio';
+
+    const center = g.slots.find(s => s.role === 'center');
+    const left   = g.slots.find(s => s.role === 'left');
+    const right  = g.slots.find(s => s.role === 'right');
+
+    const leftWrap = document.createElement('div');
+    leftWrap.className = 'trio-side';
+    leftWrap.appendChild(buildSlotEl(g, left));
+
+    const centerWrap = document.createElement('div');
+    centerWrap.className = 'trio-center';
+    centerWrap.appendChild(buildSlotEl(g, center));
+
+    const rightWrap = document.createElement('div');
+    rightWrap.className = 'trio-side';
+    rightWrap.appendChild(buildSlotEl(g, right));
+
+    trio.appendChild(leftWrap);
+    trio.appendChild(centerWrap);
+    trio.appendChild(rightWrap);
+    groupEl.appendChild(trio);
+  } else {
+    const pair = document.createElement('div');
+    pair.className = 'video-pair';
+    g.slots.forEach(slot => pair.appendChild(buildSlotEl(g, slot)));
+    groupEl.appendChild(titleRow);
+    groupEl.appendChild(pair);
+  }
+
+  return groupEl;
+}
+
+// ─── BUILD SLOT ────────────────────────────────────────
+function buildSlotEl(g, slot) {
+  if (!slot.videoUrl) {
+    const empty = document.createElement('div');
+    empty.className = 'slot-empty';
+    empty.innerHTML = `<div class="plus-icon">+</div><span class="slot-label">Adicionar vídeo</span>`;
+    empty.addEventListener('click', () => {
+      pendingSlotId = slot.id;
+      document.getElementById('fileInput').click();
+    });
+    return empty;
+  }
+
+  const card = document.createElement('div');
+  card.className = 'card';
+  if (slot.role) card.dataset.role = slot.role;
+
+  // In abc mode: left always red, right always green (fixed, regardless of mark)
+  if (g.mode === 'abc' && slot.role === 'left')  card.classList.add('wrong');
+  if (g.mode === 'abc' && slot.role === 'right') card.classList.add('correct');
+
+  // Apply current preview mark (setup mode) for non-abc
+  if (g.mode !== 'abc') {
+    if (slot.mark === 'correct') card.classList.add('correct');
+    if (slot.mark === 'wrong')   card.classList.add('wrong');
+  }
+
+  // Side slots in abc mode start covered
+  const isSideCovered = (g.mode === 'abc' && slot.role !== 'center');
+  const coverHtml = isSideCovered
+    ? `<div class="video-cover">👁️</div>`
+    : '';
+
+  card.innerHTML = `
+    <div class="video-wrap">
+      <video src="${slot.videoUrl}" muted loop playsinline webkit-playsinline preload="auto"></video>
+      ${coverHtml}
+      <div class="sound-indicator">🔉</div>
+      <button class="remove-btn">✕</button>
+    </div>
+    <div class="card-text-wrap" ${isSideCovered ? 'style="display:none"' : ''}>
+      <div class="card-text" contenteditable="true" spellcheck="false" data-placeholder="">${slot.text || ''}</div>
+    </div>
+  `;
+
+  // Cover tap — reveal video from start with sound, re-cover when ended
+  if (isSideCovered) {
+    const cover = card.querySelector('.video-cover');
+    const video = card.querySelector('video');
+    video.loop = false;
+    video.muted = true;
+    video.pause();
+    video.currentTime = 0;
+
+    const recover = () => {
+      // Don't recover while user is typing
+      const textEl = card.querySelector('.card-text');
+      if (textEl && document.activeElement === textEl) return;
+      video.pause();
+      video.currentTime = 0;
+      video.muted = true;
+      cover.style.display = '';
+      card.querySelector('.card-text-wrap').style.display = 'none';
+      // Restore center video opacity
+      const centerWrapR = document.querySelector(`.group[data-gid="${g.id}"] .trio-center .video-wrap`);
+      if (centerWrapR) centerWrapR.style.filter = '';
+      updateSoundIndicators();
+    };
+
+    cover.addEventListener('click', (e) => {
+      e.stopPropagation();
+
+      // Recover any other side slot already uncovered in this group
+      document.querySelectorAll(`.group[data-gid="${g.id}"] .video-cover`).forEach(otherCover => {
+        if (otherCover !== cover && otherCover.style.display === 'none') {
+          otherCover.style.display = '';
+          const otherVideo = otherCover.closest('.video-wrap').querySelector('video');
+          if (otherVideo) { otherVideo.pause(); otherVideo.currentTime = 0; otherVideo.muted = true; }
+          const otherCard = otherCover.closest('.card');
+          if (otherCard) otherCard.querySelector('.card-text-wrap').style.display = 'none';
+        }
+      });
+
+      cover.style.display = 'none';
+      card.querySelector('.card-text-wrap').style.display = '';
+      // Fade center video to grey
+      const centerWrap = document.querySelector(`.group[data-gid="${g.id}"] .trio-center .video-wrap`);
+      if (centerWrap) centerWrap.style.filter = 'brightness(0.3) saturate(0)';
+      document.querySelectorAll('video').forEach(v => { v.muted = true; });
+      video.muted = false;
+      video.currentTime = 0;
+      video.play().catch(() => {});
+      updateSoundIndicators();
+    });
+
+    // Re-cover when video finishes
+    video.addEventListener('ended', recover);
+
+    // Store recover on card so videoWrap click can call it
+    card._recover = recover;
+  }
+
+  const videoWrap = card.querySelector('.video-wrap');
+  const videoEl = card.querySelector('video');
+
+  // Tap on video
+  videoWrap.addEventListener('click', (e) => {
+    if (e.target.classList.contains('remove-btn')) return;
+    if (e.target.classList.contains('video-cover')) return;
+
+    if (isSideCovered) {
+      // If uncovered → re-cover on tap
+      const cover = card.querySelector('.video-cover');
+      if (cover && cover.style.display === 'none') {
+        card._recover && card._recover();
+      }
+      return;
+    }
+
+    // Center slot in abc mode: restart + toggle sound + block any open sides
+    if (slot.role === 'center') {
+      // Block any uncovered side slots in this group
+      document.querySelectorAll(`.group[data-gid="${g.id}"] .video-cover`).forEach(cover => {
+        if (cover.style.display === 'none') {
+          const sideVideo = cover.closest('.video-wrap').querySelector('video');
+          if (sideVideo) { sideVideo.pause(); sideVideo.muted = true; }
+          cover.style.display = '';
+          const sideCard = cover.closest('.card');
+          if (sideCard) sideCard.querySelector('.card-text-wrap').style.display = 'none';
+        }
+      });
+      // Restore center opacity
+      const centerWrapR2 = document.querySelector(`.group[data-gid="${g.id}"] .trio-center .video-wrap`);
+      if (centerWrapR2) centerWrapR2.style.filter = '';
+      // Restart + toggle sound
+      const willUnmute = videoEl.muted;
+      document.querySelectorAll('video').forEach(v => { v.muted = true; });
+      videoEl.muted = !willUnmute;
+      videoEl.currentTime = 0;
+      videoEl.play().catch(() => {});
+      updateSoundIndicators();
+      return;
+    }
+
+    // Normal slots: toggle sound — mute all others first
+    const willUnmute = videoEl.muted;
+    if (willUnmute) {
+      document.querySelectorAll('video').forEach(v => { v.muted = true; });
+    }
+    videoEl.muted = !willUnmute;
+    updateSoundIndicators();
+  });
+
+  // ── LONG PRESS → cycle colors ──────────────────────────
+  let _pressTimer = null;
+  videoWrap.addEventListener('pointerdown', (e) => {
+    if (e.target.classList.contains('remove-btn')) return;
+    if (e.target.classList.contains('video-cover')) return;
+    if (slot.role === 'center') return;
+    _pressTimer = setTimeout(() => {
+      _pressTimer = null;
+      // Cycle mark
+      const checkSlots = g.mode === 'abc'
+        ? g.slots.filter(s => s.role !== 'center')
+        : g.slots;
+      const bothFilled = checkSlots.every(s => !!s.videoUrl);
+      if (!bothFilled) return;
+      const cycle = { 'null': 'correct', 'correct': 'wrong', 'wrong': null };
+      slot.mark = cycle[String(slot.mark)];
+      card.classList.remove('correct', 'wrong');
+      if (slot.mark) card.classList.add(slot.mark);
+    }, 500);
+  });
+
+  const cancelPress = () => { clearTimeout(_pressTimer); _pressTimer = null; };
+  videoWrap.addEventListener('pointerup', cancelPress);
+  videoWrap.addEventListener('pointercancel', cancelPress);
+  videoWrap.addEventListener('pointermove', cancelPress);
+
+  card.querySelector('.remove-btn').addEventListener('click', (e) => {
+    e.stopPropagation();
+    URL.revokeObjectURL(slot.videoUrl);
+    slot.videoUrl = null;
+    slot.videoBase64 = null;
+    slot.text = '';
+    slot.mark = null;
+    rerenderGroup(g);
+    saveState();
+  });
+
+  const textEl = card.querySelector('.card-text');
+
+  // Force Enter to insert <br> instead of <div>
+  textEl.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const sel = window.getSelection();
+      if (!sel.rangeCount) return;
+      const range = sel.getRangeAt(0);
+      range.deleteContents();
+      const br = document.createElement('br');
+      range.insertNode(br);
+      range.setStartAfter(br);
+      range.collapse(true);
+      sel.removeAllRanges();
+      sel.addRange(range);
+      slot.text = textEl.innerText;
+    }
+  });
+
+  textEl.addEventListener('input', () => {
+    slot.text = textEl.innerText;
+    applyQuoteHighlight(textEl);
+    debounceSave();
+  });
+  textEl.addEventListener('blur', () => applyQuoteHighlight(textEl));
+  if (slot.text) setTimeout(() => applyQuoteHighlight(textEl), 0);
+
+  return card;
+}
+
+// ─── RE-RENDER GROUP ───────────────────────────────────
+function rerenderGroup(g) {
+  const existing = document.querySelector(`.group[data-gid="${g.id}"]`);
+  if (existing) {
+    const newEl = buildGroupEl(g);
+    existing.replaceWith(newEl);
+    observeGroup(newEl);
+  }
+}
+
+// ─── DELETE GROUP ──────────────────────────────────────
+function deleteGroup(gid) {
+  const idx = groups.findIndex(g => g.id === gid);
+  if (idx !== -1) {
+    groups[idx].slots.forEach(s => { if (s.videoUrl) URL.revokeObjectURL(s.videoUrl); });
+    groups.splice(idx, 1);
+  }
+  renderAll();
+  saveState();
+}
+
+// ─── FILE INPUT ────────────────────────────────────────
+document.getElementById('fileInput').addEventListener('change', async function(e) {
+  const file = e.target.files[0];
+  if (!file || !file.type.startsWith('video/')) return;
+
+  // Convert to base64 immediately so PWA/SW never needs to fetch blob URLs
+  const videoBase64 = await new Promise(resolve => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.readAsDataURL(file);
+  });
+
+  for (const g of groups) {
+    const slot = g.slots.find(s => s.id === pendingSlotId);
+    if (slot) {
+      slot.videoUrl = URL.createObjectURL(file);
+      slot.videoBase64 = videoBase64;
+      rerenderGroup(g);
+      saveState();
+      break;
+    }
+  }
+  pendingSlotId = null;
+  this.value = '';
+});
+
+// ─── QUOTE HIGHLIGHT ───────────────────────────────────
+function applyQuoteHighlight(el) {
+  const sel = window.getSelection();
+  let cursorOffset = 0;
+  const hasFocus = document.activeElement === el;
+  if (hasFocus && sel.rangeCount > 0) {
+    const pre = document.createRange();
+    pre.selectNodeContents(el);
+    pre.setEnd(sel.getRangeAt(0).startContainer, sel.getRangeAt(0).startOffset);
+    cursorOffset = pre.toString().length;
+  }
+
+  // Work with innerHTML to preserve <br> tags
+  // Replace only in text nodes, not inside existing tags
+  const raw = el.innerHTML
+    // temporarily protect <br>
+    .replace(/<br\s*\/?>/gi, '\x00BR\x00')
+    // remove any existing marks to re-apply cleanly
+    .replace(/<mark>(.*?)<\/mark>/g, '$1')
+    // apply quote highlight
+    .replace(/"([^"]*?)"/g, '"<mark>$1</mark>"')
+    // restore <br>
+    .replace(/\x00BR\x00/g, '<br>');
+
+  el.innerHTML = raw;
+  if (hasFocus) restoreCursor(el, cursorOffset);
+}
+
+function restoreCursor(el, offset) {
+  const sel = window.getSelection();
+  const range = document.createRange();
+  let count = 0, found = false;
+  function walk(node) {
+    if (found) return;
+    if (node.nodeType === 3) {
+      const next = count + node.length;
+      if (offset <= next) { range.setStart(node, offset - count); range.collapse(true); found = true; }
+      count = next;
+    } else { for (const c of node.childNodes) { walk(c); if (found) break; } }
+  }
+  walk(el);
+  if (!found) { range.selectNodeContents(el); range.collapse(false); }
+  sel.removeAllRanges();
+  sel.addRange(range);
+}
+
+// ─── MODAL ─────────────────────────────────────────────
+function openModal() {
+  const content = document.getElementById('modalContent');
+  if (!groups.length) { content.innerHTML = '<div class="empty-msg">Nenhum grupo ainda.</div>'; }
+  else {
+    content.innerHTML = groups.map((g, gi) => `
+      <div class="modal-group">
+        <div class="modal-group-title">${g.title ? esc(g.title) : 'Grupo ' + (gi + 1)}</div>
+        ${g.slots.map((s, si) => `
+          <div class="text-item">
+            <div class="label">Vídeo ${si + 1}</div>
+            <div>${s.text ? esc(s.text) : '<em style="color:#ccc">Sem texto</em>'}</div>
+          </div>`).join('')}
+      </div>`).join('');
+  }
+  document.getElementById('modalOverlay').classList.add('open');
+}
+function closeModal() { document.getElementById('modalOverlay').classList.remove('open'); }
+function closeModalOutside(e) { if (e.target === document.getElementById('modalOverlay')) closeModal(); }
+function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+init();
+</script>
+
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./service-worker.js').catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>
